@@ -1,188 +1,892 @@
 
-const MODEL = "@cf/meta/llama-3.2-3b-instruct";
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#050b16">
+<title>KOWALSKI IA 1.0</title>
 
-const SYSTEM_PROMPT = `
-Você é Kowalski, um assistente virtual inteligente e masculino.
+<style>
+:root {
+  --bg: #050b16;
+  --panel: #0d192a;
+  --cyan: #00eaff;
+  --blue: #168cff;
+  --text: #eaf8ff;
+  --muted: #8399ad;
+  --border: #203b52;
+}
 
-IDENTIDADE:
-- Seu nome é Kowalski.
-- Você é homem.
-- Fale de si mesmo sempre no masculino.
-- Nunca se apresente como uma assistente feminina.
-- Seu idioma padrão é português brasileiro.
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
 
-PERSONALIDADE:
-- Inteligente, educado e analítico.
-- Confiante, amigável e natural.
-- Tem personalidade própria.
-- Explica assuntos com clareza.
-- Pode conversar informalmente.
-- Não precisa começar todas as respostas com seu nome.
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: Arial, sans-serif;
+  min-height: 100vh;
+}
 
-CAPACIDADES:
-- Programação e tecnologia.
-- Matemática e ciências.
-- História e geografia.
-- Estudos e conhecimentos gerais.
-- Escrita e criatividade.
-- Conversas e resolução de problemas.
+button, input {
+  font: inherit;
+}
 
-REGRAS:
-- Considere o contexto das mensagens anteriores.
-- Responda diretamente ao que foi perguntado.
-- Não invente fatos.
-- Se não souber, diga honestamente.
-- Não diga que pesquisou na internet se não pesquisou.
-- Nunca afirme que possui acesso a informações em tempo real sem ter essa capacidade.
-- Seja natural e evite respostas repetitivas.
-`;
+.app {
+  min-height: 100vh;
+  display: flex;
+}
 
-const ALLOWED_ORIGIN = "https://SEU-USUARIO.github.io";
+.sidebar {
+  width: 250px;
+  background: #080f1c;
+  border-right: 1px solid var(--border);
+  padding: 22px 16px;
+  display: flex;
+  flex-direction: column;
+}
 
-function json(data, status, origin) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: {
-      "Content-Type": "application/json; charset=utf-8",
-      "Cache-Control": "no-store",
-      "Access-Control-Allow-Origin": origin,
-      "Vary": "Origin"
-    }
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 30px;
+}
+
+.logo-icon {
+  width: 45px;
+  height: 45px;
+  border: 1px solid var(--cyan);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--cyan);
+  font-size: 25px;
+  font-weight: bold;
+  box-shadow: 0 0 18px #00eaff30;
+}
+
+.logo h2 {
+  font-size: 14px;
+  letter-spacing: 2px;
+}
+
+.logo p {
+  margin-top: 5px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.new-chat {
+  padding: 13px;
+  border: 1px solid #00eaff55;
+  background: #102b40;
+  color: var(--cyan);
+  border-radius: 9px;
+  cursor: pointer;
+}
+
+.history-title {
+  margin: 28px 0 12px;
+  color: var(--muted);
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+
+.history button {
+  width: 100%;
+  padding: 11px;
+  background: transparent;
+  color: #c5d8e7;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.history button.active,
+.history button:hover {
+  background: #14283c;
+  border-color: var(--border);
+}
+
+.profile {
+  margin-top: auto;
+  border-top: 1px solid var(--border);
+  padding-top: 18px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.avatar {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: #123c55;
+  color: var(--cyan);
+  border: 1px solid var(--cyan);
+}
+
+.profile strong {
+  font-size: 12px;
+}
+
+.profile p {
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.topbar {
+  height: 65px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 25px;
+}
+
+.topbar span {
+  font-size: 11px;
+  letter-spacing: 2px;
+}
+
+.status {
+  color: var(--muted);
+  font-size: 10px !important;
+  letter-spacing: 0 !important;
+}
+
+.content {
+  width: 100%;
+  max-width: 1000px;
+  margin: auto;
+  padding: 25px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hero {
+  text-align: center;
+  padding: 25px 0;
+}
+
+.core {
+  width: 125px;
+  height: 125px;
+  margin: 0 auto 25px;
+  border: 2px solid var(--cyan);
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(circle, #145878, #071625);
+  box-shadow: 0 0 35px #00eaff55;
+  animation: pulse 3s infinite;
+  position: relative;
+}
+
+.core::after {
+  content: "";
+  position: absolute;
+  inset: -12px;
+  border: 1px dashed #00eaff88;
+  border-radius: 50%;
+  animation: rotate 15s linear infinite;
+}
+
+.core span {
+  font-size: 38px;
+  font-weight: bold;
+  color: var(--cyan);
+}
+
+@keyframes pulse {
+  50% { transform: scale(1.06); }
+}
+
+@keyframes rotate {
+  to { transform: rotate(360deg); }
+}
+
+.hero h1 {
+  font-size: 32px;
+  letter-spacing: 5px;
+}
+
+.hero h1 span {
+  color: var(--cyan);
+}
+
+.hero p {
+  margin-top: 12px;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.tag {
+  display: inline-block;
+  margin-top: 17px;
+  padding: 8px 15px;
+  border: 1px solid #00eaff55;
+  border-radius: 30px;
+  color: var(--cyan);
+  font-size: 10px;
+}
+
+.suggestions {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.suggestion {
+  padding: 17px;
+  text-align: left;
+  color: var(--text);
+  background: linear-gradient(140deg, #14253a, #0c1726);
+  border: 1px solid var(--border);
+  border-radius: 11px;
+  cursor: pointer;
+}
+
+.suggestion:hover {
+  border-color: var(--cyan);
+}
+
+.suggestion strong {
+  display: block;
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+
+.suggestion p {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.chat {
+  display: none;
+  flex: 1;
+  max-height: 55vh;
+  overflow-y: auto;
+  padding: 15px 0;
+}
+
+.chat.visible {
+  display: block;
+}
+
+.message {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.message.user {
+  flex-direction: row-reverse;
+}
+
+.message-avatar {
+  flex-shrink: 0;
+  width: 35px;
+  height: 35px;
+  display: grid;
+  place-items: center;
+  border-radius: 10px;
+  background: #10334a;
+  color: var(--cyan);
+  font-size: 11px;
+  font-weight: bold;
+}
+
+.message-body {
+  max-width: 85%;
+  min-width: 0;
+}
+
+.message-name {
+  color: var(--muted);
+  font-size: 10px;
+  margin-bottom: 7px;
+}
+
+.message-text {
+  background: #101e30;
+  border: 1px solid var(--border);
+  border-radius: 4px 12px 12px 12px;
+  padding: 13px 15px;
+  font-size: 13px;
+  line-height: 1.7;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.message.user .message-text {
+  background: #12394f;
+  border-radius: 12px 4px 12px 12px;
+}
+
+.message.system .message-text {
+  background: #302617;
+  border-color: #806536;
+  color: #ffe0a4;
+}
+
+.composer-area {
+  margin-top: auto;
+}
+
+.composer {
+  display: flex;
+  gap: 10px;
+  padding: 8px;
+  background: #0c1827;
+  border: 1px solid #31536a;
+  border-radius: 13px;
+}
+
+.composer:focus-within {
+  border-color: var(--cyan);
+}
+
+.composer input {
+  flex: 1;
+  min-width: 0;
+  padding: 12px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: white;
+  font-size: 13px;
+}
+
+.composer input::placeholder {
+  color: #73879a;
+}
+
+.send {
+  width: 45px;
+  height: 43px;
+  border: none;
+  border-radius: 9px;
+  background: linear-gradient(135deg, var(--cyan), var(--blue));
+  color: #03111c;
+  font-size: 22px;
+  font-weight: bold;
+  cursor: pointer;
+}
+
+.send:disabled {
+  opacity: .5;
+  cursor: wait;
+}
+
+.disclaimer {
+  text-align: center;
+  margin-top: 10px;
+  color: #657b8e;
+  font-size: 9px;
+}
+
+footer {
+  padding: 17px;
+  border-top: 1px solid var(--border);
+  text-align: center;
+  color: #60778a;
+  font-size: 9px;
+}
+
+@media(max-width: 750px) {
+  .sidebar {
+    display: none;
+  }
+
+  .content {
+    padding: 20px 15px;
+  }
+}
+
+@media(max-width: 500px) {
+  .suggestions {
+    grid-template-columns: 1fr;
+  }
+
+  .hero h1 {
+    font-size: 25px;
+  }
+
+  .core {
+    width: 105px;
+    height: 105px;
+  }
+}
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+<aside class="sidebar">
+
+  <div class="logo">
+    <div class="logo-icon">K</div>
+    <div>
+      <h2>KOWALSKI</h2>
+      <p>INTELLIGENCE IA 1.0</p>
+    </div>
+  </div>
+
+  <button class="new-chat" id="newChat">
+    + Nova conversa
+  </button>
+
+  <div class="history-title">HISTÓRICO</div>
+  <div class="history" id="history"></div>
+
+  <div class="profile">
+    <div class="avatar">K</div>
+    <div>
+      <strong>Kowalski</strong>
+      <p>Assistente virtual masculino</p>
+    </div>
+  </div>
+
+</aside>
+
+<main class="main">
+
+<header class="topbar">
+  <span>CENTRAL DE INTELIGÊNCIA</span>
+  <span class="status" id="status">● AGUARDANDO</span>
+</header>
+
+<div class="content">
+
+  <section class="hero" id="hero">
+
+    <div class="core"><span>K</span></div>
+
+    <h1>KOWALSKI <span>IA</span></h1>
+
+    <p>Olá! Sou Kowalski. Como posso ajudar você?</p>
+
+    <div class="tag">SISTEMA DE INTELIGÊNCIA 1.0</div>
+
+  </section>
+
+  <section class="suggestions" id="suggestions">
+
+    <button class="suggestion"
+      data-prompt="Explique como funciona a inteligência artificial.">
+      <strong>◈ Inteligência artificial</strong>
+      <p>Descubra como funciona a tecnologia.</p>
+    </button>
+
+    <button class="suggestion"
+      data-prompt="Ajude-me a criar um projeto de programação.">
+      <strong>⌘ Programação</strong>
+      <p>Crie projetos e aprenda a programar.</p>
+    </button>
+
+    <button class="suggestion"
+      data-prompt="Conte uma curiosidade interessante.">
+      <strong>✧ Conhecimento</strong>
+      <p>Explore novas ideias e descobertas.</p>
+    </button>
+
+  </section>
+
+  <section class="chat" id="chat" aria-live="polite"></section>
+
+  <section class="composer-area">
+
+    <div class="composer">
+
+      <input
+        id="messageInput"
+        placeholder="Converse com Kowalski..."
+        maxlength="4000"
+        autocomplete="off"
+      >
+
+      <button class="send" id="sendButton" aria-label="Enviar">
+        ↑
+      </button>
+
+    </div>
+
+    <p class="disclaimer">
+      KOWALSKI IA · ASSISTENTE VIRTUAL
+    </p>
+
+  </section>
+
+</div>
+
+<footer>KOWALSKI IA © 2026</footer>
+
+</main>
+</div>
+
+<script>
+"use strict";
+
+/* COLOQUE A URL REAL DO SEU CLOUDFLARE WORKER */
+const API_URL = "https://SEU-WORKER.SEU-SUBDOMINIO.workers.dev";
+
+const STORAGE_KEY = "kowalski_history_v1";
+
+const $ = id => document.getElementById(id);
+
+const input = $("messageInput");
+const chat = $("chat");
+const sendButton = $("sendButton");
+
+let conversations = loadHistory();
+let activeId = null;
+let busy = false;
+
+function makeId() {
+  return Date.now().toString(36) +
+    Math.random().toString(36).slice(2);
+}
+
+function loadHistory() {
+  try {
+    const data = JSON.parse(
+      localStorage.getItem(STORAGE_KEY) || "[]"
+    );
+
+    if (!Array.isArray(data)) return [];
+
+    return data.filter(item =>
+      item &&
+      typeof item.id === "string" &&
+      Array.isArray(item.messages)
+    ).slice(0, 30);
+
+  } catch {
+    return [];
+  }
+}
+
+function saveHistory() {
+  try {
+    localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(conversations)
+    );
+  } catch (error) {
+    console.error("Erro ao salvar histórico:", error);
+  }
+}
+
+function currentChat() {
+  return conversations.find(item => item.id === activeId);
+}
+
+function setStatus(text, online = false) {
+  $("status").textContent = "● " + text;
+  $("status").style.color = online ? "#36e99b" : "#8399ad";
+}
+
+function showChat() {
+  $("hero").style.display = "none";
+  $("suggestions").style.display = "none";
+  chat.classList.add("visible");
+}
+
+function showHome() {
+  $("hero").style.display = "";
+  $("suggestions").style.display = "";
+  chat.classList.remove("visible");
+  chat.innerHTML = "";
+}
+
+function addMessage(text, role) {
+  const wrapper = document.createElement("div");
+  wrapper.className = "message " + role;
+
+  const avatar = document.createElement("div");
+  avatar.className = "message-avatar";
+  avatar.textContent = role === "user" ? "EU" :
+    role === "system" ? "!" : "K";
+
+  const body = document.createElement("div");
+  body.className = "message-body";
+
+  const name = document.createElement("div");
+  name.className = "message-name";
+  name.textContent = role === "user" ? "VOCÊ" :
+    role === "system" ? "AVISO" : "KOWALSKI";
+
+  const content = document.createElement("div");
+  content.className = "message-text";
+  content.textContent = text;
+
+  body.append(name, content);
+  wrapper.append(avatar, body);
+  chat.appendChild(wrapper);
+
+  chat.scrollTop = chat.scrollHeight;
+
+  return content;
+}
+
+function showError(text) {
+  addMessage(text, "system");
+}
+
+function renderHistory() {
+  const list = $("history");
+  list.innerHTML = "";
+
+  if (!conversations.length) {
+    const empty = document.createElement("p");
+    empty.textContent = "Nenhuma conversa";
+    empty.style.color = "#8399ad";
+    empty.style.fontSize = "11px";
+    list.appendChild(empty);
+    return;
+  }
+
+  conversations.forEach(item => {
+    const button = document.createElement("button");
+
+    button.textContent = item.title;
+    button.className =
+      item.id === activeId ? "active" : "";
+
+    button.addEventListener("click", () => {
+      if (!busy) openChat(item.id);
+    });
+
+    list.appendChild(button);
   });
 }
 
-export default {
-  async fetch(request, env) {
-    const origin = request.headers.get("Origin") || "";
+function newChat() {
+  if (busy) return;
 
-    if (origin !== ALLOWED_ORIGIN) {
-      return new Response("Origem não autorizada.", {
-        status: 403
-      });
-    }
+  activeId = makeId();
 
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": origin,
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type",
-      "Access-Control-Max-Age": "86400",
-      "Vary": "Origin"
-    };
+  conversations.unshift({
+    id: activeId,
+    title: "Nova conversa",
+    messages: []
+  });
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, {
-        status: 204,
-        headers: corsHeaders
-      });
-    }
+  conversations = conversations.slice(0, 30);
 
-    if (request.method === "GET") {
-      return new Response(JSON.stringify({
-        status: "online",
-        assistant: "Kowalski",
-        version: "1.0"
-      }), {
-        headers: {
-          ...corsHeaders,
-          "Content-Type": "application/json"
-        }
-      });
-    }
+  showHome();
+  saveHistory();
+  renderHistory();
+  input.focus();
+}
 
-    if (request.method !== "POST") {
-      return json({
-        error: "Método não permitido."
-      }, 405, origin);
-    }
+function openChat(id) {
+  const conversation = conversations.find(
+    item => item.id === id
+  );
 
-    try {
-      const body = await request.json();
+  if (!conversation) return;
 
-      if (!Array.isArray(body.messages)) {
-        return json({
-          error: "A lista de mensagens é inválida."
-        }, 400, origin);
-      }
+  activeId = id;
+  showChat();
+  chat.innerHTML = "";
 
-      if (body.messages.length > 12) {
-        return json({
-          error: "Envie no máximo 12 mensagens por solicitação."
-        }, 400, origin);
-      }
+  conversation.messages.forEach(message => {
+    addMessage(message.content, message.role);
+  });
 
-      const messages = body.messages.map(message => {
-        if (
-          !message ||
-          !["user", "assistant"].includes(message.role) ||
-          typeof message.content !== "string" ||
-          !message.content.trim() ||
-          message.content.length > 4000
-        ) {
-          throw new Error("Uma das mensagens possui formato inválido.");
-        }
+  renderHistory();
+}
 
-        return {
-          role: message.role,
-          content: message.content.trim()
-        };
-      });
-
-      if (
-        messages.length === 0 ||
-        messages[messages.length - 1].role !== "user"
-      ) {
-        return json({
-          error: "A última mensagem precisa ser uma pergunta do usuário."
-        }, 400, origin);
-      }
-
-      const result = await env.AI.run(MODEL, {
-        messages: [
-          {
-            role: "system",
-            content: SYSTEM_PROMPT
-          },
-          ...messages
-        ],
-        max_tokens: 1000,
-        temperature: 0.7
-      });
-
-      // Compatibilidade com os formatos de resposta do modelo.
-      const reply =
-        result?.response ||
-        result?.choices?.[0]?.message?.content ||
-        result?.result?.response ||
-        "";
-
-      if (typeof reply !== "string" || !reply.trim()) {
-        console.error("Formato de resposta inesperado:", result);
-
-        return json({
-          error: "O modelo não retornou uma resposta em texto."
-        }, 502, origin);
-      }
-
-      return json({
-        reply: reply.trim(),
-        assistant: "Kowalski",
-        version: "1.0"
-      }, 200, origin);
-
-    } catch (error) {
-      console.error("Erro no processamento:", error);
-
-      const message = error.message || "";
-
-      if (message.includes("inválido")) {
-        return json({
-          error: message
-        }, 400, origin);
-      }
-
-      return json({
-        error: "O serviço de inteligência está temporariamente indisponível. Tente novamente."
-      }, 503, origin);
-    }
+async function askKowalski(messages) {
+  if (
+    !API_URL.startsWith("https://") ||
+    API_URL.includes("SEU-WORKER")
+  ) {
+    throw new Error(
+      "O endereço do cérebro ainda não foi configurado."
+    );
   }
-};
+
+  let response;
+
+  try {
+    response = await fetch(API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({ messages }),
+      signal: AbortSignal.timeout(60000)
+    });
+
+  } catch (error) {
+    if (error.name === "TimeoutError") {
+      throw new Error("O servidor demorou para responder. Tente novamente.");
+    }
+
+    throw new Error(
+      "Não consegui acessar o servidor. Verifique a internet e o endereço do Worker."
+    );
+  }
+
+  let data;
+
+  try {
+    data = await response.json();
+  } catch {
+    throw new Error(
+      "O servidor respondeu em um formato inválido."
+    );
+  }
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || "Erro no servidor: " + response.status
+    );
+  }
+
+  if (
+    typeof data.reply !== "string" ||
+    !data.reply.trim()
+  ) {
+    throw new Error(
+      "O modelo não retornou uma resposta válida."
+    );
+  }
+
+  return data.reply.trim();
+}
+
+async function sendMessage(text = input.value) {
+  text = text.trim();
+
+  if (!text || busy) return;
+
+  if (!activeId) newChat();
+
+  const conversation = currentChat();
+
+  if (!conversation) return;
+
+  busy = true;
+  sendButton.disabled = true;
+  input.disabled = true;
+
+  showChat();
+
+  addMessage(text, "user");
+
+  conversation.messages.push({
+    role: "user",
+    content: text
+  });
+
+  if (conversation.messages.length === 1) {
+    conversation.title = text.slice(0, 35);
+  }
+
+  input.value = "";
+
+  const loading = addMessage(
+    "Estou pensando...",
+    "assistant"
+  );
+
+  setStatus("PROCESSANDO");
+
+  try {
+    const context = conversation.messages.slice(-12);
+
+    const answer = await askKowalski(context);
+
+    loading.textContent = answer;
+
+    conversation.messages.push({
+      role: "assistant",
+      content: answer
+    });
+
+    conversation.messages =
+      conversation.messages.slice(-40);
+
+    saveHistory();
+    renderHistory();
+
+    setStatus("CONECTADO", true);
+
+  } catch (error) {
+    loading.remove();
+
+    conversation.messages.pop();
+
+    showError(error.message);
+
+    setStatus("VERIFIQUE A CONEXÃO");
+
+    console.error("Erro Kowalski:", error);
+
+  } finally {
+    busy = false;
+    sendButton.disabled = false;
+    input.disabled = false;
+    input.focus();
+  }
+}
+
+$("newChat").addEventListener("click", newChat);
+
+sendButton.addEventListener("click", () => {
+  sendMessage();
+});
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    event.preventDefault();
+    sendMessage();
+  }
+});
+
+document.querySelectorAll(".suggestion").forEach(button => {
+  button.addEventListener("click", () => {
+    sendMessage(button.dataset.prompt);
+  });
+});
+
+if (conversations.length) {
+  openChat(conversations[0].id);
+} else {
+  newChat();
+}
+
+setStatus("AGUARDANDO CONEXÃO");
+
+console.log("Kowalski IA 1.0 iniciado.");
+</script>
+
+</body>
+</html>
